@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>JK Tech Tools</title>
+<style>
+  :root { --bg:#f7f8fa; --card:#fff; --fg:#1d2330; --muted:#5b6475; --line:#dfe3ea; --accent:#1f5fbf; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171d; --card:#1c2029; --fg:#e6e9ef; --muted:#9aa3b2; --line:#2c3240; --accent:#6ea2f0; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font:16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:40px 16px 56px; }
+  h1 { font-size:1.9rem; margin:0 0 1.2rem; }
+  .tools { display:grid; gap:14px; }
+  .tool { display:block; background:var(--card); border:1px solid var(--line); border-radius:10px;
+          padding:18px 20px; text-decoration:none; color:inherit; }
+  .tool:hover { border-color:var(--accent); }
+  .tool h2 { margin:0 0 .25rem; color:var(--accent); font-size:1.1rem; }
+  .tool p { margin:0; color:var(--muted); }
+  footer { margin-top:2rem; color:var(--muted); font-size:.9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>JK Tech Tools</h1>
+  <div class="tools">
+    <a class="tool" href="trim-balance/">
+      <h2>TrimBalance</h2>
+      <p>Trim balance for the Fan Front plane.</p>
+    </a>
+    <a class="tool" href="vectorcalc/">
+      <h2>VectorCalc</h2>
+      <p>Trim balance for the HPC Rear, HPT Front and HPT Rear planes.</p>
+    </a>
+  </div>
+  <footer>Password protected. Each tool asks once and remembers this browser for 30 days.</footer>
+</main>
+</body>
+</html>

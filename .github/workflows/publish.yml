@@ -1,0 +1,101 @@
+# Publishes the newest TrimBalance and VectorCalc to GitHub Pages, encrypted.
+# Sources are private repos read with SOURCE_TOKEN; only StatiCrypt output is deployed.
+name: Publish
+
+on:
+  schedule:
+    - cron: '17 * * * *'   # hourly; skips the deploy when neither source changed
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Deploy even if nothing changed
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: kenbrinkman/trim-balance
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: src/trim-balance
+          persist-credentials: false
+
+      - uses: actions/checkout@v4
+        with:
+          repository: kenbrinkman/VectorCalc
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: src/vectorcalc
+          persist-credentials: false
+
+      - name: Pick newest versions
+        id: pick
+        run: |
+          set -euo pipefail
+          tb=$(ls src/trim-balance/FanFront\ TrimBalance\ v*.html | sort -V | tail -1)
+          vc=$(ls src/vectorcalc/VectorCalc[0-9]*.html | sort -V | tail -1)
+          test -s "$tb" && test -s "$vc"
+          version="$(basename "$tb") @ $(git -C src/trim-balance rev-parse --short HEAD) | $(basename "$vc") @ $(git -C src/vectorcalc rev-parse --short HEAD)"
+          live=$(curl -fsS "https://kenbrinkman.github.io/jktools/version.txt" 2>/dev/null || true)
+          echo "version: $version"
+          echo "live:    $live"
+          { echo "tb=$tb"; echo "vc=$vc"; echo "version=$version"; } >> "$GITHUB_OUTPUT"
+          if [ "$version" = "$live" ] && [ "${{ inputs.force }}" != "true" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Encrypt
+        if: steps.pick.outputs.changed == 'true'
+        env:
+          STATICRYPT_PASSWORD: ${{ secrets.STATICRYPT_PASSWORD }}
+          TB: ${{ steps.pick.outputs.tb }}
+          VC: ${{ steps.pick.outputs.vc }}
+          VERSION: ${{ steps.pick.outputs.version }}
+        run: |
+          set -euo pipefail
+          test -n "$STATICRYPT_PASSWORD"
+          mkdir -p out/trim-balance out/vectorcalc tmp
+          cp "$TB" tmp/trim-balance.html
+          cp "$VC" tmp/vectorcalc.html
+          # Fixed salt: "remember me" then works across both tools. The salt is not a secret.
+          for t in trim-balance vectorcalc; do
+            npx -y staticrypt@3.5.4 "tmp/$t.html" \
+              --salt b3db5037ff08553acff055cf373f22e9 \
+              --short --remember 30 \
+              --template-title "JK Tech Tools" \
+              --template-instructions "Enter the shared password." \
+              --template-button "Open" \
+              -d "tmp/enc"
+            mv "tmp/enc/$t.html" "out/$t/index.html"
+          done
+          cp site/index.html out/index.html
+          printf '%s' "$VERSION" > out/version.txt
+          # Nothing readable may leave this job: no source text in the output.
+          ! grep -rqiE 'Trim Balance|Vector Calculator' out/trim-balance out/vectorcalc
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pick.outputs.changed == 'true'
+        with:
+          path: out
+
+      - id: deploy
+        if: steps.pick.outputs.changed == 'true'
+        uses: actions/deploy-pages@v4

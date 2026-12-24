@@ -1,5 +1,6 @@
 # Publishes the newest TrimBalance and VectorCalc to GitHub Pages, encrypted.
 # Sources are private repos read with SOURCE_TOKEN; only StatiCrypt output is deployed.
+# site/family is a private page that is already encrypted before it is committed; it is copied as is.
 # A TrimBalance beta (trim-balance repo, beta/ folder) is published at /trim-balance-beta/ when one exists.
 name: Publish
 
@@ -56,6 +57,7 @@ jobs:
           tbb=$(ls src/trim-balance/beta/FanFront\ TrimBalance\ v*.html 2>/dev/null | sort -V | tail -1 || true)
           version="$(basename "$tb") @ $(git -C src/trim-balance rev-parse --short HEAD) | $(basename "$vc") @ $(git -C src/vectorcalc rev-parse --short HEAD)"
           if [ -n "$tbb" ]; then test -s "$tbb"; version="$version | beta: $(basename "$tbb")"; fi
+          version="$version | family: $(cat site/family/* | sha256sum | cut -c1-12)"
           live=$(curl -fsS "https://kenbrinkman.github.io/jktools/version.txt" 2>/dev/null || true)
           echo "version: $version"
           echo "live:    $live"
@@ -102,6 +104,7 @@ jobs:
             mv "tmp/enc/$t.html" "out/$t/index.html"
           done
           cp tmp/index.html out/index.html
+          cp -r site/family out/family
           printf '%s' "$VERSION" > out/version.txt
           # Nothing readable may leave this job: no source text in the output.
           ! grep -rqiE 'Trim Balance|Vector Calculator' out/trim-balance* out/vectorcalc

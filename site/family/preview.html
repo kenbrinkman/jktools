@@ -16,7 +16,7 @@ p{max-width:320px;padding:0 24px}
 <body>
 <p id="msg" role="status">Opening…</p>
 <script>
-// data.bin is encrypted. The key is the end of the link (after #), which browsers never send to the server.
+// preview.bin is encrypted. The key is the end of the link (after #), which browsers never send to the server.
 (async()=>{
   const say=t=>{document.getElementById("msg").textContent=t};
   // Find the key even if an app added something after it or rewrote the "=" and "&" signs.

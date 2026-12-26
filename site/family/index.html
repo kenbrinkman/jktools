@@ -19,20 +19,24 @@ p{max-width:320px;padding:0 24px}
 // data.bin is encrypted. The key is the end of the link (after #), which browsers never send to the server.
 (async()=>{
   const say=t=>{document.getElementById("msg").textContent=t};
-  const k=new URLSearchParams(location.hash.slice(1)).get("k");
-  if(!k)return say("This page needs the full link you were sent. Go back to the message and tap the link there.");
+  // Find the key even if an app added something after it or rewrote the "=" and "&" signs.
+  let h=location.hash;try{h=decodeURIComponent(h)}catch(e){}
+  const k=(h.match(/[#&;?]k=([\w-]*)/)||[])[1]||"";
+  const ask=" Ask the person who sent it to open the page, tap Share at the top, and send you the link again.";
+  if(!k)return say("This link is missing its last part, so the page can't open."+ask);
+  if(k.length<22)return say("The end of this link was cut off, so the page can't open."+ask);
   let data;
   try{const r=await fetch("data.bin",{cache:"no-cache"});if(!r.ok)throw 0;data=new Uint8Array(await r.arrayBuffer())}
   catch(e){return say("The page didn't load. Check your connection and try again.")}
   let zip;
   try{
-    const raw=Uint8Array.from(atob(k.replace(/-/g,"+").replace(/_/g,"/")),x=>x.charCodeAt(0));
+    const raw=Uint8Array.from(atob(k.slice(0,22).replace(/-/g,"+").replace(/_/g,"/")),x=>x.charCodeAt(0));
     const key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
     zip=await crypto.subtle.decrypt({name:"AES-GCM",iv:data.slice(0,12)},key,data.slice(12));
-  }catch(e){return say("Part of the link is missing. Go back to the message and tap the link there.")}
+  }catch(e){return say("Something in this link was changed on the way, so the page can't open."+ask)}
   try{
     const html=await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
-    self.LINKKEY=k;document.open();document.write(html);document.close();
+    self.LINKKEY=k.slice(0,22);document.open();document.write(html);document.close();
   }catch(e){say("This browser is too old to open the page. Update it, or try another device.")}
 })();
 </script>
